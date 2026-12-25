@@ -1,0 +1,60 @@
+name: iOS Build & Test
+
+on:
+  push:
+    branches: [main, master]
+    paths:
+      - "FitTrack/**"
+      - "FitTrackTests/**"
+      - "FitTrack.xcodeproj/**"
+      - "project.yml"
+      - ".github/workflows/ios.yml"
+  pull_request:
+    branches: [main, master]
+    paths:
+      - "FitTrack/**"
+      - "FitTrackTests/**"
+      - "FitTrack.xcodeproj/**"
+      - "project.yml"
+      - ".github/workflows/ios.yml"
+  workflow_dispatch:
+
+jobs:
+  build-and-test:
+    runs-on: macos-15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Select Xcode
+        run: |
+          echo "Available Xcode installations:"
+          ls -d /Applications/Xcode*.app
+          xcodebuild -version
+
+      - name: Find available iPhone Simulator
+        id: sim
+        run: |
+          SIM_ID=$(xcrun simctl list devices available iPhone -j | python3 -c "
+          import json, sys
+          data = json.load(sys.stdin)['devices']
+          for runtime in sorted(data.keys(), reverse=True):
+              if 'iOS' not in runtime:
+                  continue
+              for dev in data[runtime]:
+                  if dev.get('isAvailable') and 'iPhone' in dev.get('name', ''):
+                      print(dev['udid'])
+                      sys.exit(0)
+          sys.exit(1)
+          ")
+          echo "sim_id=${SIM_ID}" >> "$GITHUB_OUTPUT"
+          echo "Using simulator UDID: ${SIM_ID}"
+
+      - name: Build and run unit tests
+        run: |
+          xcodebuild test \
+            -project FitTrack.xcodeproj \
+            -scheme FitTrack \
+            -destination "platform=iOS Simulator,id=${{ steps.sim.outputs.sim_id }}" \
+            CODE_SIGNING_ALLOWED=NO
