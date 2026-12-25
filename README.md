@@ -127,7 +127,7 @@ Validation rules (enforced identically on both iOS and backend):
 ## Push to GitHub
 
 ```bash
-git remote add origin https://github.com/<your-username>/FitTrack.git
+git remote add origin https://github.com/Vishnu11-v/fitness-tracker.git
 git branch -M main
 git push -u origin main
 ```
